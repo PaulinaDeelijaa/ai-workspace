@@ -5,15 +5,14 @@ import { Plus } from 'lucide-react'
 import { taskApi, projectApi } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Card, CardContent } from '@/components/ui/card'
 import { LoadingPage } from '@/components/ui/loading'
 import type { Task } from '@/types'
 
-const PRIORITY_COLORS: Record<string, string> = {
-  LOW: 'border-l-green-400',
-  MEDIUM: 'border-l-blue-400',
-  HIGH: 'border-l-amber-400',
-  URGENT: 'border-l-red-400',
+const PRIORITY_EDGE: Record<string, string> = {
+  LOW: 'border-l-primary/40',
+  MEDIUM: 'border-l-primary',
+  HIGH: 'border-l-accent',
+  URGENT: 'border-l-destructive',
 }
 
 export function BoardPage() {
@@ -58,32 +57,37 @@ export function BoardPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">{project?.name ?? 'Board'}</h1>
-        <p className="text-muted-foreground">Kanban Board</p>
-      </div>
+      <header className="animate-rise">
+        <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
+          Board
+        </p>
+        <h1 className="font-display text-4xl font-extrabold tracking-tight">
+          {project?.name ?? 'Board'}
+        </h1>
+      </header>
 
-      <div className="flex gap-4 overflow-x-auto pb-4">
+      <div className="animate-rise stagger-1 flex gap-3 overflow-x-auto pb-4">
         {columns.map((col) => (
-          <div key={col.id} className="min-w-[280px] flex-shrink-0">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="font-semibold">{col.name}</h3>
-              <span className="rounded-full bg-secondary px-2 py-0.5 text-xs">
+          <div key={col.id} className="min-w-[260px] flex-shrink-0 border border-border bg-card">
+            <div className="flex items-center justify-between border-b border-border px-3 py-3">
+              <h3 className="font-display text-sm font-bold tracking-tight">{col.name}</h3>
+              <span className="font-mono text-[10px] text-muted-foreground">
                 {tasksByStatus(col.status).length}
               </span>
             </div>
-            <div className="space-y-2 rounded-lg bg-secondary/50 p-2 min-h-[200px]">
+            <div className="space-y-2 p-2 min-h-[220px]">
               {tasksByStatus(col.status).map((task: Task) => (
-                <Card key={task.id} className={`border-l-4 ${PRIORITY_COLORS[task.priority]}`}>
-                  <CardContent className="p-3">
-                    <p className="text-sm font-medium">{task.title}</p>
-                    {task.due_date && (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Due: {new Date(task.due_date).toLocaleDateString()}
-                      </p>
-                    )}
-                  </CardContent>
-                </Card>
+                <div
+                  key={task.id}
+                  className={`border border-border border-l-[3px] bg-background p-3 ${PRIORITY_EDGE[task.priority] ?? 'border-l-border'}`}
+                >
+                  <p className="text-sm font-medium">{task.title}</p>
+                  {task.due_date && (
+                    <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                      Due {new Date(task.due_date).toLocaleDateString()}
+                    </p>
+                  )}
+                </div>
               ))}
               {addingToColumn === col.id ? (
                 <div className="space-y-2">
@@ -109,10 +113,10 @@ export function BoardPage() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="w-full"
+                  className="w-full justify-start"
                   onClick={() => setAddingToColumn(col.id)}
                 >
-                  <Plus className="mr-1 h-3 w-3" /> Add task
+                  <Plus className="h-3 w-3" /> Add task
                 </Button>
               )}
             </div>

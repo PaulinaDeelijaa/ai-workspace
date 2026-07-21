@@ -7,7 +7,7 @@ import { authApi } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { AuthShell } from '@/components/AuthShell'
 
 const schema = z.object({ email: z.string().email() })
 
@@ -24,32 +24,29 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>Reset password</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {sent ? (
-            <p className="text-sm text-muted-foreground">
-              If an account exists with that email, a reset link has been sent.
-            </p>
-          ) : (
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              <div className="space-y-2">
-                <Label>Email</Label>
-                <Input type="email" {...register('email')} />
-              </div>
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? 'Sending...' : 'Send reset link'}
-              </Button>
-            </form>
-          )}
-          <Link to="/login" className="mt-4 block text-center text-sm text-primary hover:underline">
-            Back to login
-          </Link>
-        </CardContent>
-      </Card>
-    </div>
+    <AuthShell
+      eyebrow="Recovery"
+      title="Reset access."
+      subtitle="We’ll email a link if that address is on an account."
+    >
+      {sent ? (
+        <p className="text-sm text-muted-foreground">
+          If an account exists with that email, a reset link has been sent.
+        </p>
+      ) : (
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <div className="space-y-2">
+            <Label>Email</Label>
+            <Input type="email" {...register('email')} />
+          </div>
+          <Button type="submit" variant="accent" className="w-full" disabled={loading}>
+            {loading ? 'Sending...' : 'Send reset link'}
+          </Button>
+        </form>
+      )}
+      <Link to="/login" className="mt-5 block text-sm font-semibold hover:underline">
+        Back to sign in
+      </Link>
+    </AuthShell>
   )
 }

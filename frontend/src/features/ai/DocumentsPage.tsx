@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Upload, FileText, Send } from 'lucide-react'
+import { Upload, Send } from 'lucide-react'
 import { aiApi, projectApi } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 export function DocumentsPage() {
   const [selectedProject, setSelectedProject] = useState('')
@@ -38,72 +37,68 @@ export function DocumentsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Document AI</h1>
-        <p className="text-muted-foreground">Upload documents and chat with RAG-powered AI</p>
-      </div>
+    <div className="mx-auto max-w-3xl space-y-8">
+      <header className="animate-rise">
+        <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
+          RAG
+        </p>
+        <h1 className="font-display text-4xl font-extrabold tracking-tight">Documents</h1>
+        <p className="mt-2 text-muted-foreground">
+          Upload files and ask questions against project context.
+        </p>
+      </header>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Select Project</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <select
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-            value={selectedProject}
-            onChange={(e) => setSelectedProject(e.target.value)}
-          >
-            <option value="">Choose a project...</option>
-            {(projects?.data ?? []).map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </select>
-        </CardContent>
-      </Card>
+      <section className="animate-rise stagger-1 space-y-3 border border-border bg-card p-5">
+        <label className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+          Project
+        </label>
+        <select
+          className="h-11 w-full rounded-sm border border-input bg-background px-3 text-sm focus:border-primary focus:outline-none"
+          value={selectedProject}
+          onChange={(e) => setSelectedProject(e.target.value)}
+        >
+          <option value="">Choose a project…</option>
+          {(projects?.data ?? []).map((p) => (
+            <option key={p.id} value={p.id}>{p.name}</option>
+          ))}
+        </select>
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Upload className="h-5 w-5" /> Upload Document
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="mb-4 text-sm text-muted-foreground">Supported: PDF, DOCX, TXT</p>
-          <input
-            type="file"
-            accept=".pdf,.docx,.txt"
-            onChange={handleUpload}
+      <section className="animate-rise stagger-2 border border-border bg-card p-5">
+        <div className="mb-3 flex items-center gap-2">
+          <Upload className="h-4 w-4 text-primary" />
+          <h2 className="font-display text-xl font-bold">Upload</h2>
+        </div>
+        <p className="mb-4 text-sm text-muted-foreground">PDF, DOCX, or TXT</p>
+        <input
+          type="file"
+          accept=".pdf,.docx,.txt"
+          onChange={handleUpload}
+          disabled={!selectedProject}
+          className="text-sm file:mr-3 file:border-0 file:bg-accent file:px-3 file:py-2 file:text-sm file:font-semibold"
+        />
+      </section>
+
+      <section className="animate-rise stagger-3 space-y-4 border border-border bg-card p-5">
+        <h2 className="font-display text-xl font-bold">Ask the corpus</h2>
+        <div className="flex gap-2">
+          <Input
+            placeholder="Ask about your documents…"
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleChat()}
             disabled={!selectedProject}
-            className="text-sm"
           />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" /> Ask about Documents
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex gap-2">
-            <Input
-              placeholder="Ask a question about your documents..."
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleChat()}
-              disabled={!selectedProject}
-            />
-            <Button onClick={handleChat} disabled={loading || !selectedProject}>
-              <Send className="h-4 w-4" />
-            </Button>
+          <Button variant="accent" onClick={handleChat} disabled={loading || !selectedProject}>
+            <Send className="h-4 w-4" />
+          </Button>
+        </div>
+        {response && (
+          <div className="border border-border bg-background p-4 text-sm leading-relaxed">
+            {response}
           </div>
-          {response && (
-            <div className="rounded-md bg-secondary p-4 text-sm">{response}</div>
-          )}
-        </CardContent>
-      </Card>
+        )}
+      </section>
     </div>
   )
 }

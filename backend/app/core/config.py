@@ -39,8 +39,10 @@ class Settings(BaseSettings):
     google_redirect_uri: str = "http://localhost:8000/api/v1/auth/google/callback"
 
     openai_api_key: str = ""
+    openai_base_url: str = ""
     openai_model: str = "gpt-4o-mini"
     openai_embedding_model: str = "text-embedding-3-small"
+    embeddings_enabled: bool = True
 
     max_upload_size_mb: int = 10
     upload_dir: str = "uploads"

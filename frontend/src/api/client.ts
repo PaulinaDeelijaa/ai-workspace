@@ -19,6 +19,7 @@ api.interceptors.response.use(
   async (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('access_token')
+      localStorage.removeItem('auth-storage')
       if (!window.location.pathname.startsWith('/login')) {
         window.location.href = '/login'
       }

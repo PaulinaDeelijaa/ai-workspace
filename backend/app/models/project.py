@@ -195,7 +195,9 @@ class Message(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     content: Mapped[str] = mapped_column(Text, nullable=False)
-    role: Mapped[MessageRole] = mapped_column(SAEnum(MessageRole))
+    role: Mapped[MessageRole] = mapped_column(
+        SAEnum(MessageRole, name="messagerole", values_callable=lambda obj: [e.value for e in obj])
+    )
     conversation_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("conversations.id", ondelete="CASCADE"))
     tokens_used: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), default=utcnow)

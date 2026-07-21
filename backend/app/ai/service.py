@@ -20,10 +20,19 @@ COST_PER_1K_TOKENS = {
 }
 
 
+def build_llm_client() -> OpenAI | None:
+    if not settings.openai_api_key:
+        return None
+    kwargs = {"api_key": settings.openai_api_key}
+    if settings.openai_base_url:
+        kwargs["base_url"] = settings.openai_base_url
+    return OpenAI(**kwargs)
+
+
 class AIService:
     def __init__(self, db: Session):
         self.db = db
-        self.client = OpenAI(api_key=settings.openai_api_key) if settings.openai_api_key else None
+        self.client = build_llm_client()
 
     def create_conversation(self, user_id: uuid.UUID, workspace_id: uuid.UUID | None = None, title: str = "New Conversation") -> Conversation:
         conv = Conversation(title=title, user_id=user_id, workspace_id=workspace_id)
@@ -75,13 +84,17 @@ class AIService:
             response_text = "AI service is not configured. Please set OPENAI_API_KEY."
             tokens = 0
         else:
-            response = self.client.chat.completions.create(
-                model=settings.openai_model,
-                messages=messages,
-            )
-            response_text = response.choices[0].message.content or ""
-            tokens = response.usage.total_tokens if response.usage else 0
-            self._log_usage(user_id, "chat", settings.openai_model, response.usage)
+            try:
+                response = self.client.chat.completions.create(
+                    model=settings.openai_model,
+                    messages=messages,
+                )
+                response_text = response.choices[0].message.content or ""
+                tokens = response.usage.total_tokens if response.usage else 0
+                self._log_usage(user_id, "chat", settings.openai_model, response.usage)
+            except Exception as e:
+                response_text = self._friendly_ai_error(e)
+                tokens = 0
 
         assistant_msg = Message(
             content=response_text, role=MessageRole.ASSISTANT,
@@ -121,15 +134,19 @@ class AIService:
             yield f"data: {json.dumps({'content': full_response, 'done': True, 'conversation_id': str(conv.id)})}\n\n"
             return
 
-        stream = self.client.chat.completions.create(
-            model=settings.openai_model,
-            messages=messages,
-            stream=True,
-        )
-        for chunk in stream:
-            delta = chunk.choices[0].delta.content or ""
-            full_response += delta
-            yield f"data: {json.dumps({'content': delta, 'done': False})}\n\n"
+        try:
+            stream = self.client.chat.completions.create(
+                model=settings.openai_model,
+                messages=messages,
+                stream=True,
+            )
+            for chunk in stream:
+                delta = chunk.choices[0].delta.content or ""
+                full_response += delta
+                yield f"data: {json.dumps({'content': delta, 'done': False})}\n\n"
+        except Exception as e:
+            full_response = self._friendly_ai_error(e)
+            yield f"data: {json.dumps({'content': full_response, 'done': False})}\n\n"
 
         assistant_msg = Message(
             content=full_response, role=MessageRole.ASSISTANT, conversation_id=conv.id,
@@ -150,12 +167,30 @@ class AIService:
             {"role": "system", "content": DOCUMENT_CHAT_PROMPT},
             {"role": "user", "content": f"Context:\n{context}\n\nQuestion: {message}"},
         ]
-        response = self.client.chat.completions.create(
-            model=settings.openai_model,
-            messages=messages,
-        )
-        self._log_usage(user_id, "document-chat", settings.openai_model, response.usage)
-        return response.choices[0].message.content or ""
+        try:
+            response = self.client.chat.completions.create(
+                model=settings.openai_model,
+                messages=messages,
+            )
+            self._log_usage(user_id, "document-chat", settings.openai_model, response.usage)
+            return response.choices[0].message.content or ""
+        except Exception as e:
+            return self._friendly_ai_error(e)
+
+    @staticmethod
+    def _friendly_ai_error(error: Exception) -> str:
+        from openai import RateLimitError, AuthenticationError, APIError
+        if isinstance(error, RateLimitError):
+            return (
+                "The AI request could not be completed: your OpenAI account has no "
+                "available quota. Add billing credit at platform.openai.com to enable AI responses."
+            )
+        if isinstance(error, AuthenticationError):
+            return "The AI request failed: the OpenAI API key is invalid. Please check OPENAI_API_KEY."
+        if isinstance(error, APIError):
+            return f"The AI service returned an error: {getattr(error, 'message', str(error))}"
+        logger.exception("Unexpected AI error: %s", error)
+        return "The AI request failed due to an unexpected error. Please try again later."
 
     def upload_document(
         self, user_id: uuid.UUID, project_id: uuid.UUID,

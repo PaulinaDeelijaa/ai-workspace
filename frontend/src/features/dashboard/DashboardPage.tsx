@@ -1,110 +1,146 @@
 import { useQuery } from '@tanstack/react-query'
-import { BarChart3, CheckCircle2, Clock, Bot, FolderKanban } from 'lucide-react'
 import { dashboardApi } from '@/api/client'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { LoadingPage } from '@/components/ui/loading'
 
 export function DashboardPage() {
-  const { data: overview, isLoading } = useQuery({
+  const { data: overview, isLoading, isError, error } = useQuery({
     queryKey: ['dashboard-overview'],
     queryFn: () => dashboardApi.overview().then((r) => r.data),
+    retry: 1,
   })
 
   const { data: activity } = useQuery({
     queryKey: ['dashboard-activity'],
     queryFn: () => dashboardApi.activity().then((r) => r.data),
+    retry: 1,
   })
 
   if (isLoading) return <LoadingPage />
 
+  if (isError) {
+    return (
+      <div className="animate-rise space-y-4">
+        <h1 className="font-display text-4xl font-extrabold tracking-tight">Dashboard</h1>
+        <p className="text-destructive">
+          Could not load dashboard. {(error as Error)?.message || 'Check that the backend is running.'}
+        </p>
+        <button
+          className="text-sm font-semibold underline"
+          onClick={() => {
+            localStorage.removeItem('access_token')
+            localStorage.removeItem('auth-storage')
+            window.location.href = '/login'
+          }}
+        >
+          Sign in again
+        </button>
+      </div>
+    )
+  }
+
   const stats = [
-    { label: 'Total Projects', value: overview?.projects.total ?? 0, icon: FolderKanban, color: 'text-blue-500' },
-    { label: 'Active Projects', value: overview?.projects.active ?? 0, icon: BarChart3, color: 'text-green-500' },
-    { label: 'Tasks Completed', value: overview?.tasks.completed ?? 0, icon: CheckCircle2, color: 'text-emerald-500' },
-    { label: 'In Progress', value: overview?.tasks.in_progress ?? 0, icon: Clock, color: 'text-amber-500' },
-    { label: 'AI Requests', value: overview?.ai_usage.total_requests ?? 0, icon: Bot, color: 'text-purple-500' },
+    { label: 'Projects', value: overview?.projects.total ?? 0, hint: 'total' },
+    { label: 'Active', value: overview?.projects.active ?? 0, hint: 'running' },
+    { label: 'Done', value: overview?.tasks.completed ?? 0, hint: 'tasks' },
+    { label: 'In flight', value: overview?.tasks.in_progress ?? 0, hint: 'tasks' },
+    { label: 'AI calls', value: overview?.ai_usage.total_requests ?? 0, hint: 'requests' },
   ]
 
+  const rate = overview?.tasks.completion_rate ?? 0
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Dashboard</h1>
-        <p className="text-muted-foreground">Overview of your workspace activity</p>
-      </div>
+    <div className="mx-auto max-w-6xl space-y-10">
+      <header className="animate-rise">
+        <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
+          Overview
+        </p>
+        <h1 className="font-display text-4xl font-extrabold tracking-tight md:text-5xl">
+          Today’s forge
+        </h1>
+        <p className="mt-2 max-w-xl text-muted-foreground">
+          A quick read on projects, tasks, and AI usage — without a wall of identical cards.
+        </p>
+      </header>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {stats.map(({ label, value, icon: Icon, color }) => (
-          <Card key={label}>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">{label}</CardTitle>
-              <Icon className={`h-4 w-4 ${color}`} />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{value}</div>
-            </CardContent>
-          </Card>
+      <section className="animate-rise stagger-1 grid gap-px overflow-hidden border border-border bg-border sm:grid-cols-2 lg:grid-cols-5">
+        {stats.map(({ label, value, hint }) => (
+          <div key={label} className="bg-card p-5">
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+              {label}
+            </p>
+            <p className="stat-number mt-3 text-4xl">{value}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+          </div>
         ))}
-      </div>
+      </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Task Completion</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span>Completion Rate</span>
-                <span className="font-medium">{overview?.tasks.completion_rate ?? 0}%</span>
-              </div>
-              <div className="h-2 rounded-full bg-secondary">
-                <div
-                  className="h-2 rounded-full bg-primary transition-all"
-                  style={{ width: `${overview?.tasks.completion_rate ?? 0}%` }}
-                />
-              </div>
-              <div className="grid grid-cols-3 gap-4 pt-4 text-center text-sm">
-                <div>
-                  <div className="text-2xl font-bold">{overview?.tasks.total ?? 0}</div>
-                  <div className="text-muted-foreground">Total</div>
-                </div>
-                <div>
-                  <div className="text-2xl font-bold text-amber-500">{overview?.tasks.overdue ?? 0}</div>
-                  <div className="text-muted-foreground">Overdue</div>
-                </div>
-                <div>
-                  <div className="text-2xl font-bold text-green-500">{overview?.tasks.completed ?? 0}</div>
-                  <div className="text-muted-foreground">Done</div>
-                </div>
-              </div>
+      <section className="animate-rise stagger-2 grid gap-8 lg:grid-cols-[1.2fr_1fr]">
+        <div className="panel rounded-sm p-6">
+          <div className="mb-6 flex items-end justify-between gap-4">
+            <div>
+              <h2 className="font-display text-2xl font-bold">Completion</h2>
+              <p className="text-sm text-muted-foreground">Task progress across your workspace</p>
             </div>
-          </CardContent>
-        </Card>
+            <span className="stat-number text-3xl text-primary">{rate}%</span>
+          </div>
+          <div className="h-3 overflow-hidden bg-secondary">
+            <div
+              className="animate-bar h-full bg-accent"
+              style={{ width: `${rate}%` }}
+            />
+          </div>
+          <div className="mt-6 grid grid-cols-3 gap-4 border-t border-border pt-5 font-mono text-xs uppercase tracking-wider">
+            <div>
+              <p className="text-muted-foreground">Total</p>
+              <p className="mt-1 text-lg font-semibold normal-case tracking-normal text-foreground">
+                {overview?.tasks.total ?? 0}
+              </p>
+            </div>
+            <div>
+              <p className="text-muted-foreground">Overdue</p>
+              <p className="mt-1 text-lg font-semibold normal-case tracking-normal text-destructive">
+                {overview?.tasks.overdue ?? 0}
+              </p>
+            </div>
+            <div>
+              <p className="text-muted-foreground">Done</p>
+              <p className="mt-1 text-lg font-semibold normal-case tracking-normal text-primary">
+                {overview?.tasks.completed ?? 0}
+              </p>
+            </div>
+          </div>
+        </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Recent Activity</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {(activity?.data ?? []).slice(0, 8).map((item: { id: string; description: string; user: { full_name: string }; created_at: string }) => (
-                <div key={item.id} className="flex items-start gap-3 text-sm">
-                  <div className="mt-1 h-2 w-2 rounded-full bg-primary" />
-                  <div>
-                    <p>{item.description}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {item.user.full_name} · {new Date(item.created_at).toLocaleDateString()}
-                    </p>
-                  </div>
+        <div className="panel rounded-sm p-6">
+          <h2 className="font-display text-2xl font-bold">Pulse</h2>
+          <p className="mb-5 text-sm text-muted-foreground">Recent activity</p>
+          <div className="space-y-4">
+            {(activity?.data ?? []).slice(0, 8).map((item: {
+              id: string
+              description: string
+              user: { full_name: string }
+              created_at: string
+            }, i: number) => (
+              <div
+                key={item.id}
+                className="flex gap-3 border-b border-border/70 pb-3 last:border-0 last:pb-0"
+                style={{ animationDelay: `${0.05 * i}s` }}
+              >
+                <span className="mt-1.5 h-2 w-2 shrink-0 bg-accent" />
+                <div>
+                  <p className="text-sm leading-snug">{item.description}</p>
+                  <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                    {item.user.full_name} · {new Date(item.created_at).toLocaleDateString()}
+                  </p>
                 </div>
-              ))}
-              {!(activity?.data?.length) && (
-                <p className="text-sm text-muted-foreground">No recent activity</p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+              </div>
+            ))}
+            {!(activity?.data?.length) && (
+              <p className="text-sm text-muted-foreground">No recent activity yet.</p>
+            )}
+          </div>
+        </div>
+      </section>
     </div>
   )
 }

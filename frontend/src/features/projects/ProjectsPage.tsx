@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus, Search } from 'lucide-react'
+import { Plus, Search, ArrowUpRight } from 'lucide-react'
 import { projectApi, orgApi, workspaceApi } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { LoadingPage } from '@/components/ui/loading'
 
 export function ProjectsPage() {
@@ -46,14 +45,10 @@ export function ProjectsPage() {
 
   if (!orgId) {
     return (
-      <div className="space-y-4">
-        <h1 className="text-3xl font-bold">Projects</h1>
-        <Card>
-          <CardContent className="py-8 text-center">
-            <p className="text-muted-foreground mb-4">Create an organization to get started</p>
-            <CreateOrgButton />
-          </CardContent>
-        </Card>
+      <div className="animate-rise mx-auto max-w-lg space-y-4">
+        <h1 className="font-display text-4xl font-extrabold tracking-tight">Projects</h1>
+        <p className="text-muted-foreground">Create an organization to get started.</p>
+        <CreateOrgButton />
       </div>
     )
   }
@@ -61,21 +56,26 @@ export function ProjectsPage() {
   if (isLoading) return <LoadingPage />
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="mx-auto max-w-5xl space-y-8">
+      <header className="animate-rise flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Projects</h1>
-          <p className="text-muted-foreground">{projects?.meta.total ?? 0} projects</p>
+          <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
+            Workspace
+          </p>
+          <h1 className="font-display text-4xl font-extrabold tracking-tight">Projects</h1>
+          <p className="mt-1 text-muted-foreground">
+            {projects?.meta.total ?? 0} in view
+          </p>
         </div>
-        <Button onClick={() => setShowCreate(true)}>
-          <Plus className="mr-2 h-4 w-4" /> New Project
+        <Button variant="accent" onClick={() => setShowCreate(true)}>
+          <Plus className="h-4 w-4" /> New project
         </Button>
-      </div>
+      </header>
 
-      <div className="relative max-w-sm">
+      <div className="animate-rise stagger-1 relative max-w-sm">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          placeholder="Search projects..."
+          placeholder="Search projects…"
           className="pl-9"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -83,40 +83,50 @@ export function ProjectsPage() {
       </div>
 
       {showCreate && (
-        <Card>
-          <CardContent className="flex gap-2 pt-6">
-            <Input
-              placeholder="Project name"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-            />
-            <Button onClick={() => createMutation.mutate(newName)} disabled={!newName}>
-              Create
-            </Button>
-            <Button variant="outline" onClick={() => setShowCreate(false)}>Cancel</Button>
-          </CardContent>
-        </Card>
+        <div className="animate-rise flex flex-wrap gap-2 border border-border bg-card p-4">
+          <Input
+            placeholder="Project name"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            className="max-w-xs"
+          />
+          <Button onClick={() => createMutation.mutate(newName)} disabled={!newName}>
+            Create
+          </Button>
+          <Button variant="outline" onClick={() => setShowCreate(false)}>Cancel</Button>
+        </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="animate-rise stagger-2 divide-y divide-border border border-border bg-card">
         {(projects?.data ?? []).map((project) => (
-          <Link key={project.id} to={`/projects/${project.id}`}>
-            <Card className="transition-shadow hover:shadow-md">
-              <CardHeader>
-                <CardTitle className="text-lg">{project.name}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground line-clamp-2">
+          <li key={project.id}>
+            <Link
+              to={`/projects/${project.id}`}
+              className="group flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-secondary/60"
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-3">
+                  <h2 className="font-display text-lg font-bold tracking-tight group-hover:text-primary">
+                    {project.name}
+                  </h2>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+                    {project.status}
+                  </span>
+                </div>
+                <p className="mt-1 truncate text-sm text-muted-foreground">
                   {project.description || 'No description'}
                 </p>
-                <span className="mt-2 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
-                  {project.status}
-                </span>
-              </CardContent>
-            </Card>
-          </Link>
+              </div>
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+            </Link>
+          </li>
         ))}
-      </div>
+        {!(projects?.data?.length) && (
+          <li className="px-5 py-10 text-center text-sm text-muted-foreground">
+            No projects yet — create one to begin.
+          </li>
+        )}
+      </ul>
     </div>
   )
 }
@@ -128,8 +138,8 @@ function CreateOrgButton() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['organizations'] }),
   })
   return (
-    <Button onClick={() => createOrg.mutate()} disabled={createOrg.isPending}>
-      Create Organization
+    <Button variant="accent" onClick={() => createOrg.mutate()} disabled={createOrg.isPending}>
+      Create organization
     </Button>
   )
 }

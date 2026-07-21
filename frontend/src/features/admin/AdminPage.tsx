@@ -1,6 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { adminApi } from '@/api/client'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { LoadingPage } from '@/components/ui/loading'
 import type { User } from '@/types'
@@ -32,57 +31,58 @@ export function AdminPage() {
   if (isLoading) return <LoadingPage />
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Admin Panel</h1>
-        <p className="text-muted-foreground">System management and monitoring</p>
-      </div>
+    <div className="mx-auto max-w-5xl space-y-8">
+      <header className="animate-rise">
+        <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
+          System
+        </p>
+        <h1 className="font-display text-4xl font-extrabold tracking-tight">Admin</h1>
+        <p className="mt-2 text-muted-foreground">Users, orgs, and AI usage</p>
+      </header>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardHeader><CardTitle className="text-sm">Total Users</CardTitle></CardHeader>
-          <CardContent><div className="text-2xl font-bold">{users?.meta.total ?? 0}</div></CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle className="text-sm">Organizations</CardTitle></CardHeader>
-          <CardContent><div className="text-2xl font-bold">{orgs?.meta.total ?? 0}</div></CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle className="text-sm">AI Token Usage</CardTitle></CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{aiUsage?.total_tokens?.toLocaleString() ?? 0}</div>
-            <p className="text-xs text-muted-foreground">Est. cost: ${aiUsage?.total_cost ?? 0}</p>
-          </CardContent>
-        </Card>
-      </div>
+      <section className="animate-rise stagger-1 grid gap-px overflow-hidden border border-border bg-border sm:grid-cols-3">
+        <div className="bg-card p-5">
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Users</p>
+          <p className="stat-number mt-3 text-4xl">{users?.meta.total ?? 0}</p>
+        </div>
+        <div className="bg-card p-5">
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Orgs</p>
+          <p className="stat-number mt-3 text-4xl">{orgs?.meta.total ?? 0}</p>
+        </div>
+        <div className="bg-card p-5">
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">AI tokens</p>
+          <p className="stat-number mt-3 text-4xl">{aiUsage?.total_tokens?.toLocaleString() ?? 0}</p>
+          <p className="mt-1 text-xs text-muted-foreground">Est. ${aiUsage?.total_cost ?? 0}</p>
+        </div>
+      </section>
 
-      <Card>
-        <CardHeader><CardTitle>Users</CardTitle></CardHeader>
-        <CardContent>
-          <div className="space-y-2">
-            {(users?.data ?? []).map((user: User) => (
-              <div key={user.id} className="flex items-center justify-between rounded-md border p-3">
-                <div>
-                  <p className="font-medium">{user.full_name}</p>
-                  <p className="text-sm text-muted-foreground">{user.email}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className={`rounded-full px-2 py-0.5 text-xs ${user.is_active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                    {user.is_active ? 'Active' : 'Suspended'}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => updateUser.mutate({ id: user.id, data: { is_active: !user.is_active } })}
-                  >
-                    {user.is_active ? 'Suspend' : 'Activate'}
-                  </Button>
-                </div>
+      <section className="animate-rise stagger-2 border border-border bg-card">
+        <div className="border-b border-border px-5 py-4">
+          <h2 className="font-display text-xl font-bold">Users</h2>
+        </div>
+        <div className="divide-y divide-border">
+          {(users?.data ?? []).map((user: User) => (
+            <div key={user.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+              <div>
+                <p className="font-medium">{user.full_name}</p>
+                <p className="font-mono text-xs text-muted-foreground">{user.email}</p>
               </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+              <div className="flex items-center gap-2">
+                <span className={`font-mono text-[10px] uppercase tracking-wider ${user.is_active ? 'text-primary' : 'text-destructive'}`}>
+                  {user.is_active ? 'Active' : 'Suspended'}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => updateUser.mutate({ id: user.id, data: { is_active: !user.is_active } })}
+                >
+                  {user.is_active ? 'Suspend' : 'Activate'}
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   )
 }

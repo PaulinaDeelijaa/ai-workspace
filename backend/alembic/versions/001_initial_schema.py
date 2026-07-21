@@ -73,15 +73,16 @@ def upgrade() -> None:
         sa.Column("updated_at", sa.DateTime(timezone=True)),
     )
 
-    role_enum = postgresql.ENUM("OWNER", "ADMIN", "MEMBER", name="role", create_type=True)
-    role_enum.create(op.get_bind(), checkfirst=True)
+    op.execute("DO $$ BEGIN CREATE TYPE role AS ENUM ('OWNER', 'ADMIN', 'MEMBER'); EXCEPTION WHEN duplicate_object THEN null; END $$")
+
+    role_type = postgresql.ENUM("OWNER", "ADMIN", "MEMBER", name="role", create_type=False)
 
     op.create_table(
         "organization_members",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
         sa.Column("organization_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("organizations.id", ondelete="CASCADE")),
         sa.Column("user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE")),
-        sa.Column("role", sa.Enum("OWNER", "ADMIN", "MEMBER", name="role"), default="MEMBER"),
+        sa.Column("role", role_type, default="MEMBER"),
         sa.Column("joined_at", sa.DateTime(timezone=True)),
     )
 
@@ -101,7 +102,7 @@ def upgrade() -> None:
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
         sa.Column("workspace_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("workspaces.id", ondelete="CASCADE")),
         sa.Column("user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE")),
-        sa.Column("role", sa.Enum("OWNER", "ADMIN", "MEMBER", name="role")),
+        sa.Column("role", role_type),
         sa.Column("joined_at", sa.DateTime(timezone=True)),
     )
 
@@ -119,12 +120,12 @@ def upgrade() -> None:
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
         sa.Column("team_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("teams.id", ondelete="CASCADE")),
         sa.Column("user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE")),
-        sa.Column("role", sa.Enum("OWNER", "ADMIN", "MEMBER", name="role")),
+        sa.Column("role", role_type),
         sa.Column("joined_at", sa.DateTime(timezone=True)),
     )
 
-    inv_status = postgresql.ENUM("PENDING", "ACCEPTED", "EXPIRED", "REVOKED", name="invitationstatus", create_type=True)
-    inv_status.create(op.get_bind(), checkfirst=True)
+    op.execute("DO $$ BEGIN CREATE TYPE invitationstatus AS ENUM ('PENDING', 'ACCEPTED', 'EXPIRED', 'REVOKED'); EXCEPTION WHEN duplicate_object THEN null; END $$")
+    inv_type = postgresql.ENUM("PENDING", "ACCEPTED", "EXPIRED", "REVOKED", name="invitationstatus", create_type=False)
 
     op.create_table(
         "invitations",
@@ -132,23 +133,23 @@ def upgrade() -> None:
         sa.Column("email", sa.String(255)),
         sa.Column("organization_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("organizations.id", ondelete="CASCADE")),
         sa.Column("workspace_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=True),
-        sa.Column("role", sa.Enum("OWNER", "ADMIN", "MEMBER", name="role")),
-        sa.Column("status", sa.Enum("PENDING", "ACCEPTED", "EXPIRED", "REVOKED", name="invitationstatus")),
+        sa.Column("role", role_type),
+        sa.Column("status", inv_type),
         sa.Column("token", sa.String(255), unique=True),
         sa.Column("invited_by_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id")),
         sa.Column("expires_at", sa.DateTime(timezone=True)),
         sa.Column("created_at", sa.DateTime(timezone=True)),
     )
 
-    project_status = postgresql.ENUM("ACTIVE", "ARCHIVED", "COMPLETED", name="projectstatus", create_type=True)
-    project_status.create(op.get_bind(), checkfirst=True)
+    op.execute("DO $$ BEGIN CREATE TYPE projectstatus AS ENUM ('ACTIVE', 'ARCHIVED', 'COMPLETED'); EXCEPTION WHEN duplicate_object THEN null; END $$")
+    project_type = postgresql.ENUM("ACTIVE", "ARCHIVED", "COMPLETED", name="projectstatus", create_type=False)
 
     op.create_table(
         "projects",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
         sa.Column("name", sa.String(255)),
         sa.Column("description", sa.Text(), nullable=True),
-        sa.Column("status", sa.Enum("ACTIVE", "ARCHIVED", "COMPLETED", name="projectstatus")),
+        sa.Column("status", project_type),
         sa.Column("workspace_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("workspaces.id", ondelete="CASCADE")),
         sa.Column("created_by_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id")),
         sa.Column("created_at", sa.DateTime(timezone=True)),
@@ -180,18 +181,18 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True)),
     )
 
-    task_priority = postgresql.ENUM("LOW", "MEDIUM", "HIGH", "URGENT", name="taskpriority", create_type=True)
-    task_status = postgresql.ENUM("TODO", "IN_PROGRESS", "IN_REVIEW", "DONE", name="taskstatus", create_type=True)
-    task_priority.create(op.get_bind(), checkfirst=True)
-    task_status.create(op.get_bind(), checkfirst=True)
+    op.execute("DO $$ BEGIN CREATE TYPE taskpriority AS ENUM ('LOW', 'MEDIUM', 'HIGH', 'URGENT'); EXCEPTION WHEN duplicate_object THEN null; END $$")
+    op.execute("DO $$ BEGIN CREATE TYPE taskstatus AS ENUM ('TODO', 'IN_PROGRESS', 'IN_REVIEW', 'DONE'); EXCEPTION WHEN duplicate_object THEN null; END $$")
+    priority_type = postgresql.ENUM("LOW", "MEDIUM", "HIGH", "URGENT", name="taskpriority", create_type=False)
+    status_type = postgresql.ENUM("TODO", "IN_PROGRESS", "IN_REVIEW", "DONE", name="taskstatus", create_type=False)
 
     op.create_table(
         "tasks",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
         sa.Column("title", sa.String(500)),
         sa.Column("description", sa.Text(), nullable=True),
-        sa.Column("priority", sa.Enum("LOW", "MEDIUM", "HIGH", "URGENT", name="taskpriority")),
-        sa.Column("status", sa.Enum("TODO", "IN_PROGRESS", "IN_REVIEW", "DONE", name="taskstatus")),
+        sa.Column("priority", priority_type),
+        sa.Column("status", status_type),
         sa.Column("due_date", sa.Date(), nullable=True),
         sa.Column("position", sa.Integer(), default=0),
         sa.Column("project_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("projects.id", ondelete="CASCADE")),
@@ -249,16 +250,13 @@ def upgrade() -> None:
         sa.Column("tag_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True),
     )
 
-    activity_action = postgresql.ENUM(
-        "CREATED", "UPDATED", "DELETED", "ASSIGNED", "COMMENTED", "MOVED", "ATTACHED",
-        name="activityaction", create_type=True,
-    )
-    activity_action.create(op.get_bind(), checkfirst=True)
+    op.execute("DO $$ BEGIN CREATE TYPE activityaction AS ENUM ('CREATED', 'UPDATED', 'DELETED', 'ASSIGNED', 'COMMENTED', 'MOVED', 'ATTACHED'); EXCEPTION WHEN duplicate_object THEN null; END $$")
+    action_type = postgresql.ENUM("CREATED", "UPDATED", "DELETED", "ASSIGNED", "COMMENTED", "MOVED", "ATTACHED", name="activityaction", create_type=False)
 
     op.create_table(
         "activity_logs",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column("action", sa.Enum("CREATED", "UPDATED", "DELETED", "ASSIGNED", "COMMENTED", "MOVED", "ATTACHED", name="activityaction")),
+        sa.Column("action", action_type),
         sa.Column("description", sa.Text()),
         sa.Column("task_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("tasks.id", ondelete="CASCADE")),
         sa.Column("user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id")),
@@ -277,8 +275,8 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True)),
     )
 
-    message_role = postgresql.ENUM("user", "assistant", "system", name="messagerole", create_type=True)
-    message_role.create(op.get_bind(), checkfirst=True)
+    op.execute("DO $$ BEGIN CREATE TYPE messagerole AS ENUM ('user', 'assistant', 'system'); EXCEPTION WHEN duplicate_object THEN null; END $$")
+    msg_role_type = postgresql.ENUM("user", "assistant", "system", name="messagerole", create_type=False)
 
     op.create_table(
         "conversations",
@@ -294,7 +292,7 @@ def upgrade() -> None:
         "messages",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
         sa.Column("content", sa.Text()),
-        sa.Column("role", sa.Enum("user", "assistant", "system", name="messagerole")),
+        sa.Column("role", msg_role_type),
         sa.Column("conversation_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("conversations.id", ondelete="CASCADE")),
         sa.Column("tokens_used", sa.Integer(), default=0),
         sa.Column("created_at", sa.DateTime(timezone=True)),
